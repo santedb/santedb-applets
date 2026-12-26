@@ -29,6 +29,7 @@ using SanteDB.Core.Model.Roles;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
+using SanteDB.Core.Model;
 
 namespace SanteDB.Core.Applets.Test
 {
@@ -39,6 +40,7 @@ namespace SanteDB.Core.Applets.Test
     [ExcludeFromCodeCoverage]
     public class ViewModelSerializerTest
     {
+
         /// <summary>
         /// Test patient
         /// </summary>
@@ -184,6 +186,29 @@ namespace SanteDB.Core.Applets.Test
         //		Assert.AreEqual(Guid.Parse("a261f8cd-69b0-49aa-91f4-e6d3e5c612ed"), quantityObservation.TypeConcept.Key);
         //	}
         //}
+
+        [Test]
+        public void TestShouldAcceptLogicalName()
+        {
+            var json = @"{ ""$type"" : ""Patient"", ""dateOfBirth"" : ""2026-01-04"" }";
+            var serializer = new JsonViewModelSerializer();
+            var instance = serializer.DeSerialize<IdentifiedData>(json);
+            Assert.IsInstanceOf<Patient>(instance);
+            Assert.AreEqual(new DateTime(2026, 01, 04), (instance as Patient).DateOfBirth);
+        }
+
+
+        [Test]
+        public void TestShouldNotAcceptLogicalName()
+        {
+            var json = @"{ ""$type"" : ""SanteDB.Core.Model.Patient, SanteDB.Core.Model"", ""dateOfBirth"" : ""2026-01-04"" }";
+            var serializer = new JsonViewModelSerializer();
+            Assert.Throws<ArgumentOutOfRangeException>(() => serializer.DeSerialize<IdentifiedData>(json));
+            json = @"{ ""$type"" : ""Patient10"", ""dateOfBirth"" : ""2026-01-04"" }";
+            Assert.Throws<TypeLoadException>(() => serializer.DeSerialize<IdentifiedData>(json));
+            json = @"{ ""$type"" : ""Patient_Instance"", ""dateOfBirth"" : ""2026-01-04"" }";
+            Assert.Throws<TypeLoadException>(() => serializer.DeSerialize<IdentifiedData>(json));
+        }
 
         /// <summary>
         /// Tests the serialization of a simple act.
